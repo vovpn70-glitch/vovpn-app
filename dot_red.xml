@@ -1,0 +1,21 @@
+package com.vovpn.app.model;
+
+public class Server {
+    public String id;
+    public String name;
+    public String flag;
+    public String country;
+    public String city;
+    public String ip;
+    public int port;
+    public String protocol;
+    public int ping;
+    public boolean premium;
+    public int currentUsers;
+    public int maxUsers;
+
+    public int getLoadPercent() {
+        if (maxUsers <= 0) return 0;
+        return Math.min(100, (int) ((currentUsers * 100.0) / maxUsers));
+    }
+}

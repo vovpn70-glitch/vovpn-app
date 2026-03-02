@@ -1,0 +1,84 @@
+package com.vovpn.app.util;
+
+import com.vovpn.app.model.Network;
+import com.vovpn.app.model.Server;
+import java.util.ArrayList;
+import java.util.List;
+
+public class AppState {
+
+    private static AppState instance;
+
+    public Server selectedServer;
+    public Network selectedNetwork;
+    public List<Server> servers = new ArrayList<>();
+    public List<Network> networks = new ArrayList<>();
+    public boolean isConnected = false;
+    public long connectTime = 0;
+
+    // User info
+    public String userName = "VO VPN User";
+    public String userPlan = "Free";
+    public long dataUsedMB = 1240;
+    public long dataLimitMB = 10240;
+
+    private AppState() {}
+
+    public static AppState get() {
+        if (instance == null) instance = new AppState();
+        return instance;
+    }
+
+    public static void loadDemoData() {
+        AppState s = get();
+
+        s.servers.clear();
+        s.servers.add(makeServer("1", "Yangon 1",    "MM", "Myanmar",   "Yangon",    "103.1.1.1", 51820, "WireGuard", 12, false, 18, 100));
+        s.servers.add(makeServer("2", "Bangkok 1",   "TH", "Thailand",  "Bangkok",   "161.2.2.2", 443,   "V2Ray",     28, false, 42, 100));
+        s.servers.add(makeServer("3", "Singapore",   "SG", "Singapore", "Singapore", "128.3.3.3", 10086, "Xray",      35, false, 31, 100));
+        s.servers.add(makeServer("4", "Tokyo PRO",   "JP", "Japan",     "Tokyo",     "139.4.4.4", 51820, "WireGuard", 55, true,  8,  50));
+        s.servers.add(makeServer("5", "London PRO",  "GB", "UK",        "London",    "176.5.5.5", 1194,  "OpenVPN",   180, true, 5,  50));
+        s.servers.add(makeServer("6", "USA PRO",     "US", "USA",       "New York",  "192.6.6.6", 51820, "WireGuard", 210, true, 12, 50));
+
+        s.networks.clear();
+        s.networks.add(makeNet("n1", "MPT",     "MPT-GAMING(SSH)",    "G", "SSH", "Game Package"));
+        s.networks.add(makeNet("n2", "MPT",     "MPT-64Kbps(UDP)",    "U", "UDP", "MPT Internet"));
+        s.networks.add(makeNet("n3", "Ooredoo", "Ooredoo-SOCIAL",     "O", "SSH", "Social Package"));
+        s.networks.add(makeNet("n4", "AIS",     "AIS-PLAY(SSL)",      "A", "SSL", "Dial *777*7068#"));
+        s.networks.add(makeNet("n5", "DTAC",    "DTAC-GAMING(SSH)",   "D", "SSH", "DTAC Gaming"));
+        s.networks.add(makeNet("n6", "TRUE",    "TRUE-ESPORT(SSL)",   "T", "SSL", "Esport Plan"));
+        s.networks.add(makeNet("n7", "Mytel",   "Mytel-FREE(SlowDNS)","M", "DNS", "Free Bypass"));
+        s.networks.add(makeNet("n8", "Atom",    "Atom-SSH(443)",      "A", "SSH", "Port 443"));
+
+        s.selectedServer = s.servers.get(0);
+    }
+
+    private static Server makeServer(String id, String name, String flag, String country,
+                                      String city, String ip, int port, String proto,
+                                      int ping, boolean premium, int cur, int max) {
+        Server sv = new Server();
+        sv.id = id; sv.name = name; sv.flag = flag; sv.country = country;
+        sv.city = city; sv.ip = ip; sv.port = port; sv.protocol = proto;
+        sv.ping = ping; sv.premium = premium; sv.currentUsers = cur; sv.maxUsers = max;
+        return sv;
+    }
+
+    private static Network makeNet(String id, String carrier, String name,
+                                    String icon, String type, String desc) {
+        Network n = new Network();
+        n.id = id; n.carrier = carrier; n.name = name;
+        n.icon = icon; n.type = type; n.desc = desc;
+        return n;
+    }
+
+    public int getDataPercent() {
+        if (dataLimitMB <= 0) return 0;
+        return (int) Math.min(100, (dataUsedMB * 100.0 / dataLimitMB));
+    }
+
+    public String getDataText() {
+        float usedGB = dataUsedMB / 1024f;
+        float limGB = dataLimitMB / 1024f;
+        return String.format("%.2f GB / %.1f GB", usedGB, limGB);
+    }
+}

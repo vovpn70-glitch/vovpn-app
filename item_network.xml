@@ -1,0 +1,23 @@
+package com.vovpn.app.ui;
+
+import android.graphics.Color;
+import android.os.Bundle;
+import android.widget.Switch;
+import android.widget.TextView;
+import androidx.appcompat.app.AppCompatActivity;
+import com.vovpn.app.R;
+
+public class SettingsActivity extends AppCompatActivity {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        getWindow().setStatusBarColor(Color.parseColor("#060a12"));
+        setContentView(R.layout.activity_settings);
+        findViewById(R.id.btn_back).setOnClickListener(v -> finish());
+        Switch swKill = findViewById(R.id.sw_kill_switch);
+        Switch swDns  = findViewById(R.id.sw_dns_leak);
+        swKill.setChecked(true);
+        swDns.setChecked(true);
+        ((TextView) findViewById(R.id.tv_version)).setText("VO VPN v2.0");
+    }
+}

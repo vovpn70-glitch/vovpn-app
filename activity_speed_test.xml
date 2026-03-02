@@ -1,0 +1,80 @@
+package com.vovpn.app.ui;
+
+import android.content.Context;
+import android.graphics.Color;
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import com.vovpn.app.R;
+import com.vovpn.app.model.Network;
+import com.vovpn.app.util.AppState;
+import java.util.List;
+
+public class NetworkListActivity extends AppCompatActivity {
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        getWindow().setStatusBarColor(Color.parseColor("#060a12"));
+        setContentView(R.layout.activity_network_list);
+        findViewById(R.id.btn_back).setOnClickListener(v -> finish());
+        RecyclerView rv = findViewById(R.id.rv_networks);
+        rv.setLayoutManager(new LinearLayoutManager(this));
+        rv.setAdapter(new NetAdapter(this, AppState.get().networks, net -> {
+            AppState.get().selectedNetwork = net;
+            finish();
+        }));
+    }
+
+    interface OnNetClick { void onClick(Network n); }
+
+    static class NetAdapter extends RecyclerView.Adapter<NetAdapter.VH> {
+        private final Context ctx;
+        private final List<Network> list;
+        private final OnNetClick listener;
+
+        NetAdapter(Context ctx, List<Network> list, OnNetClick l) {
+            this.ctx = ctx; this.list = list; this.listener = l;
+        }
+
+        @Override
+        public VH onCreateViewHolder(ViewGroup parent, int viewType) {
+            View v = LayoutInflater.from(ctx).inflate(R.layout.item_network, parent, false);
+            return new VH(v);
+        }
+
+        @Override
+        public void onBindViewHolder(VH h, int pos) {
+            Network n = list.get(pos);
+            boolean sel = AppState.get().selectedNetwork != null
+                && AppState.get().selectedNetwork.id.equals(n.id);
+            h.tvIcon.setText(n.icon);
+            h.tvName.setText(n.name);
+            h.tvDesc.setText(n.carrier + " - " + n.desc);
+            h.tvType.setText(n.type);
+            h.card.setCardBackgroundColor(
+                sel ? Color.parseColor("#051a10") : Color.parseColor("#0d1e35"));
+            h.card.setOnClickListener(v -> listener.onClick(n));
+        }
+
+        @Override public int getItemCount() { return list.size(); }
+
+        static class VH extends RecyclerView.ViewHolder {
+            TextView tvIcon, tvName, tvDesc, tvType;
+            androidx.cardview.widget.CardView card;
+            VH(View v) {
+                super(v);
+                tvIcon = v.findViewById(R.id.tv_net_icon);
+                tvName = v.findViewById(R.id.tv_net_name);
+                tvDesc = v.findViewById(R.id.tv_net_desc);
+                tvType = v.findViewById(R.id.tv_net_type);
+                card   = v.findViewById(R.id.net_card);
+            }
+        }
+    }
+}

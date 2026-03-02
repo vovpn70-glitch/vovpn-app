@@ -1,0 +1,10 @@
+package com.vovpn.app.model;
+
+public class Network {
+    public String id;
+    public String carrier;
+    public String name;
+    public String icon;
+    public String type;
+    public String desc;
+}

@@ -1,0 +1,96 @@
+package com.vovpn.app.ui;
+
+import android.content.Context;
+import android.graphics.Color;
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import android.widget.Toast;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import com.vovpn.app.R;
+import com.vovpn.app.model.Server;
+import com.vovpn.app.util.AppState;
+import java.util.List;
+
+public class ServerListActivity extends AppCompatActivity {
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        getWindow().setStatusBarColor(Color.parseColor("#060a12"));
+        setContentView(R.layout.activity_server_list);
+        findViewById(R.id.btn_back).setOnClickListener(v -> finish());
+        RecyclerView rv = findViewById(R.id.rv_servers);
+        rv.setLayoutManager(new LinearLayoutManager(this));
+        rv.setAdapter(new ServerAdapter(this, AppState.get().servers, server -> {
+            if (server.premium) {
+                Toast.makeText(this, "PRO server - Upgrade required", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            AppState.get().selectedServer = server;
+            finish();
+        }));
+    }
+
+    interface OnServerClick { void onClick(Server s); }
+
+    static class ServerAdapter extends RecyclerView.Adapter<ServerAdapter.VH> {
+        private final Context ctx;
+        private final List<Server> list;
+        private final OnServerClick listener;
+
+        ServerAdapter(Context ctx, List<Server> list, OnServerClick l) {
+            this.ctx = ctx; this.list = list; this.listener = l;
+        }
+
+        @Override
+        public VH onCreateViewHolder(ViewGroup parent, int viewType) {
+            View v = LayoutInflater.from(ctx).inflate(R.layout.item_server, parent, false);
+            return new VH(v);
+        }
+
+        @Override
+        public void onBindViewHolder(VH h, int pos) {
+            Server s = list.get(pos);
+            boolean sel = AppState.get().selectedServer != null
+                && AppState.get().selectedServer.id.equals(s.id);
+
+            h.tvFlag.setText(s.flag);
+            h.tvName.setText(s.name);
+            h.tvDetail.setText(s.protocol + " - " + s.city + " - Port " + s.port);
+            h.tvPing.setText(s.ping + "ms");
+            h.tvPing.setTextColor(s.ping > 80
+                ? Color.parseColor("#ffb800") : Color.parseColor("#00e87a"));
+            h.tvBadge.setText(s.premium ? "PRO" : "FREE");
+            h.tvBadge.setTextColor(s.premium
+                ? Color.parseColor("#ffb800") : Color.parseColor("#00e87a"));
+            h.loadBar.setProgress(s.getLoadPercent());
+            h.card.setCardBackgroundColor(
+                sel ? Color.parseColor("#051a10") : Color.parseColor("#0d1e35"));
+            h.card.setOnClickListener(v -> listener.onClick(s));
+        }
+
+        @Override public int getItemCount() { return list.size(); }
+
+        static class VH extends RecyclerView.ViewHolder {
+            TextView tvFlag, tvName, tvDetail, tvPing, tvBadge;
+            ProgressBar loadBar;
+            androidx.cardview.widget.CardView card;
+            VH(View v) {
+                super(v);
+                tvFlag  = v.findViewById(R.id.tv_flag);
+                tvName  = v.findViewById(R.id.tv_srv_name);
+                tvDetail= v.findViewById(R.id.tv_srv_detail);
+                tvPing  = v.findViewById(R.id.tv_srv_ping);
+                tvBadge = v.findViewById(R.id.tv_srv_badge);
+                loadBar = v.findViewById(R.id.srv_load_bar);
+                card    = v.findViewById(R.id.srv_card);
+            }
+        }
+    }
+}

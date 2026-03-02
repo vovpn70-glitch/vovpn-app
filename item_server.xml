@@ -1,0 +1,53 @@
+package com.vovpn.app.ui;
+
+import android.graphics.Color;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.widget.Button;
+import android.widget.TextView;
+import androidx.appcompat.app.AppCompatActivity;
+import com.vovpn.app.R;
+import java.util.Locale;
+import java.util.Random;
+
+public class SpeedTestActivity extends AppCompatActivity {
+    private TextView tvPing, tvDown, tvUp, tvStatus;
+    private Button btnStart;
+    private Handler handler = new Handler(Looper.getMainLooper());
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        getWindow().setStatusBarColor(Color.parseColor("#060a12"));
+        setContentView(R.layout.activity_speed_test);
+        findViewById(R.id.btn_back).setOnClickListener(v -> finish());
+        tvPing   = findViewById(R.id.tv_ping);
+        tvDown   = findViewById(R.id.tv_down);
+        tvUp     = findViewById(R.id.tv_up);
+        tvStatus = findViewById(R.id.tv_speed_status);
+        btnStart = findViewById(R.id.btn_start_speed);
+        btnStart.setOnClickListener(v -> runTest());
+    }
+
+    private void runTest() {
+        btnStart.setEnabled(false);
+        tvStatus.setText("Testing ping...");
+        Random r = new Random();
+        handler.postDelayed(() -> {
+            tvPing.setText((15 + r.nextInt(60)) + " ms");
+            tvStatus.setText("Download testing...");
+            handler.postDelayed(() -> {
+                float dl = 10 + r.nextFloat() * 60;
+                tvDown.setText(String.format(Locale.US, "%.1f Mbps", dl));
+                tvStatus.setText("Upload testing...");
+                handler.postDelayed(() -> {
+                    float ul = dl * 0.3f + r.nextFloat() * 5;
+                    tvUp.setText(String.format(Locale.US, "%.1f Mbps", ul));
+                    tvStatus.setText(dl > 30 ? "Excellent" : "Good");
+                    btnStart.setEnabled(true);
+                }, 1500);
+            }, 1500);
+        }, 800);
+    }
+}

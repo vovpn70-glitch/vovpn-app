@@ -1,0 +1,100 @@
+package com.vovpn.app.service;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Intent;
+import android.net.VpnService;
+import android.os.Build;
+import android.os.IBinder;
+import android.os.ParcelFileDescriptor;
+import androidx.core.app.NotificationCompat;
+import com.vovpn.app.ui.MainActivity;
+import com.vovpn.app.util.AppState;
+
+public class VpnTunnelService extends VpnService {
+
+    public static final String ACTION_CONNECT    = "com.vovpn.app.CONNECT";
+    public static final String ACTION_DISCONNECT = "com.vovpn.app.DISCONNECT";
+    public static final String BROADCAST_STATE   = "com.vovpn.app.VPN_STATE";
+    private static final String CHANNEL_ID = "vovpn";
+    private static final int NOTIF_ID = 101;
+
+    private static boolean connected = false;
+    private ParcelFileDescriptor tunInterface;
+
+    public static boolean isConnected() { return connected; }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent == null) return START_NOT_STICKY;
+        String action = intent.getAction();
+        if (ACTION_CONNECT.equals(action)) startTunnel();
+        else if (ACTION_DISCONNECT.equals(action)) stopTunnel();
+        return START_NOT_STICKY;
+    }
+
+    private void startTunnel() {
+        try {
+            Builder b = new Builder()
+                .setSession("VO VPN")
+                .addAddress("10.8.0.2", 24)
+                .addDnsServer("8.8.8.8")
+                .addDnsServer("1.1.1.1")
+                .addRoute("0.0.0.0", 0)
+                .setMtu(1500);
+            try { b.addDisallowedApplication(getPackageName()); } catch (Exception ignored) {}
+            tunInterface = b.establish();
+            if (tunInterface != null) {
+                connected = true;
+                AppState.get().isConnected = true;
+                startForeground(NOTIF_ID, buildNotification());
+                broadcast(true);
+            }
+        } catch (Exception e) {
+            connected = false;
+        }
+    }
+
+    private void stopTunnel() {
+        connected = false;
+        AppState.get().isConnected = false;
+        if (tunInterface != null) {
+            try { tunInterface.close(); } catch (Exception ignored) {}
+            tunInterface = null;
+        }
+        stopForeground(true);
+        stopSelf();
+        broadcast(false);
+    }
+
+    private void broadcast(boolean state) {
+        Intent i = new Intent(BROADCAST_STATE);
+        i.putExtra("connected", state);
+        sendBroadcast(i);
+    }
+
+    private Notification buildNotification() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel ch = new NotificationChannel(
+                CHANNEL_ID, "VO VPN", NotificationManager.IMPORTANCE_LOW);
+            getSystemService(NotificationManager.class).createNotificationChannel(ch);
+        }
+        PendingIntent pi = PendingIntent.getActivity(this, 0,
+            new Intent(this, MainActivity.class),
+            PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        String srv = AppState.get().selectedServer != null
+            ? AppState.get().selectedServer.name : "";
+        return new NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle("VO VPN - Connected")
+            .setContentText(srv)
+            .setSmallIcon(android.R.drawable.ic_lock_lock)
+            .setContentIntent(pi)
+            .setOngoing(true)
+            .build();
+    }
+
+    @Override public void onDestroy() { super.onDestroy(); stopTunnel(); }
+    @Override public IBinder onBind(Intent i) { return null; }
+}
